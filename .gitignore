@@ -1,0 +1,11 @@
+# Secrets and local runtime state
+.env
+.env.*
+!.env.example
+/data/
+data/
+db/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite*

@@ -2,45 +2,38 @@
 
 Reno is a Python Discord gateway bot with moderation, purge, tickets, antinuke, automod, logging, autorole, autoresponder, reaction roles, giveaways, embeds, and utility commands. The default command prefix is `.`.
 
-## Runtime checks
-
-- Python 3.10+ (Docker image uses Python 3.12).
-- Start command: `python -u main.py`.
-- Required secret: `DISCORD_TOKEN`.
-- Set `OWNER_IDS` to your numeric Discord user ID.
-- Enable Message Content Intent, Server Members Intent, and Presence Intent in the Discord Developer Portal.
-- Reno is a gateway worker; it does not require an inbound HTTP port.
-
-## Deploy on Fly.io
-
-The repository includes a Dockerfile and `fly.toml`.
-
-1. Create a Fly.io app in the `evxxan` organization, choosing a globally available app name.
-2. Create a 1 GB persistent volume in the `sin` region: `fly volumes create reno_data --region sin --size 1 --app YOUR_APP_NAME`.
-3. Set secrets: `fly secrets set DISCORD_TOKEN=... OWNER_IDS=... --app YOUR_APP_NAME`. Add `CLIENT_ID=...` only if you want application emoji upload.
-4. Deploy: `fly deploy --app YOUR_APP_NAME --org evxxan`.
-5. Check startup: `fly logs --app YOUR_APP_NAME`. A successful connection prints `Reno is Online!`.
-
-The volume is mounted at `/data`; SQLite databases and JSON configuration are stored there. Do not run multiple bot Machines against the same SQLite volume.
-
 ## Deploy on JustRunMyApp
 
-1. Create a Python application and upload the project.
-2. Set the start command to `python -u main.py`.
-3. Add `DISCORD_TOKEN`, `OWNER_IDS`, `BOT_PREFIX=.`, `RENO_DATA_DIR=/data`, and `PYTHONUNBUFFERED=1` as environment variables.
-4. Attach persistent storage at `/data`.
-5. Enable the three Discord gateway intents listed above.
+Use Python 3.10 or newer.
+
+1. Create a new Python application and upload this ZIP as one application.
+2. Set the application start command to `python -u main.py`.
+3. Add these Environment Variables in the app settings (do not put secrets into the ZIP):
+   - `DISCORD_TOKEN` — the bot token from your own Discord application.
+   - `OWNER_IDS` — your Discord user ID; multiple IDs can be comma-separated.
+   - `BOT_PREFIX` — `.`
+   - `RENO_DATA_DIR` — `/data`
+   - `PYTHONUNBUFFERED` — `1`
+   - `AUTO_UPLOAD_EMOJIS` — `true`
+   - `CLIENT_ID` — your Discord Application ID from Developer Portal → General Information (used for first-start emoji upload)
+4. Attach a persistent volume mounted at `/data`. Reno stores SQLite databases and configuration JSON files there. Without persistent storage, this data may be lost when the app is recreated or redeployed.
+5. In the Discord Developer Portal, enable **Message Content Intent**, **Server Members Intent**, and **Presence Intent** for this bot. These match the intents Reno requests.
+6. Invite the bot to your server and grant the permissions required for the features you plan to use. Keep its role below roles it should not manage.
+7. Start the application and check the deployment logs. Test `.help`, `.ping`, and the moderation/ticket features in a private test server first. Antinuke quick setup enables the project’s recommended filters; review them with `.antinuke filters` before relying on them in a live server.
+
+Reno is a gateway worker and does not host a public website or HTTP server, so no inbound public port is required.
 
 ## Optional environment variables
 
-- `CLIENT_ID`: Discord Application ID, used for optional application-emoji upload.
-- `AUTO_UPLOAD_EMOJIS=true`: enables first-start application emoji upload; set false to use bundled fallbacks.
-- `SUPPORT_SERVER`, `INVITE_URL`, `WEBSITE`, `STATUS_PAGE`: links displayed in help/welcome UI.
-- `NOPREFIX_LOG_CHANNEL_ID`, `NOPREFIX_CLAIM_CHANNEL_ID`: optional NoPrefix system channels; 0 disables each.
-- `WEBHOOK_COMMANDS`, `WEBHOOK_GUILD_JOIN`, `WEBHOOK_GUILD_LEAVE`, `WEBHOOK_ERRORS`, `WEBHOOK_READY`: optional Discord webhook URLs.
+- `SUPPORT_SERVER`, `INVITE_URL`, `WEBSITE`, `STATUS_PAGE`: links displayed by optional help/welcome UI.
+- `NOPREFIX_LOG_CHANNEL_ID`, `NOPREFIX_CLAIM_CHANNEL_ID`: channel IDs used by the optional NoPrefix trial system; `0` disables each.
+- `AUTO_UPLOAD_EMOJIS=false`: disables application-emoji upload (the bot will use portable Unicode icons instead). With the default `true`, `CLIENT_ID` is required for the best icon compatibility. The uploaded emoji cache is stored under `/data` and survives redeploys when the persistent volume is configured.
+- `WEBHOOK_COMMANDS`, `WEBHOOK_GUILD_JOIN`, `WEBHOOK_GUILD_LEAVE`, `WEBHOOK_ERRORS`, `WEBHOOK_READY`: optional Discord webhook URLs for logging. Only use newly created webhooks that you control.
 
-## Security
+## Important notes
 
-Never commit `.env`, bot tokens, or webhook URLs. If a token or webhook URL is exposed, regenerate it in Discord. Keep Reno's bot role below roles it should not manage. Test moderation and antinuke settings in a private server before enabling them in a live community.
-
-This project has passed Python syntax compilation and JSON parsing in the current review. Runtime behavior still requires dependency installation and a real Discord test environment.
+- Never upload `.env` or share `DISCORD_TOKEN` in chat, screenshots, logs, or source control. If a token or webhook URL has been exposed, regenerate it in Discord before use.
+- Set your own `OWNER_IDS`. If it is empty, owner-only commands will not be assigned to your account.
+- The default prefix is `.`, and the prefix can be changed per server using the prefix-management command.
+- This package is prepared for deployment, but it still needs to be tested with your Discord application, server permissions, and host runtime.
+- `devjsk` developer shell/eval commands were removed from this build for security. Existing upstream license/author attribution, where present, should be retained.
