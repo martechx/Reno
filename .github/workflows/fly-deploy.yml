@@ -1,0 +1,51 @@
+name: Deploy Reno to Fly.io
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "**"
+      - ".github/workflows/fly-deploy.yml"
+
+concurrency:
+  group: reno-fly-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      OWNER_IDS: ${{ secrets.OWNER_IDS }}
+      CLIENT_ID: ${{ secrets.CLIENT_ID }}
+      FLY_APP: reno-evxxan
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets
+        run: |
+          test -n "$FLY_API_TOKEN" || (echo "Missing GitHub secret: FLY_API_TOKEN"; exit 1)
+          test -n "$DISCORD_TOKEN" || (echo "Missing GitHub secret: DISCORD_TOKEN"; exit 1)
+          test -n "$OWNER_IDS" || (echo "Missing GitHub secret: OWNER_IDS"; exit 1)
+          test -n "$CLIENT_ID" || (echo "Missing GitHub secret: CLIENT_ID"; exit 1)
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Create app and persistent volume if needed
+        run: |
+          if ! flyctl status --app "$FLY_APP" >/dev/null 2>&1; then
+            flyctl apps create "$FLY_APP" --org evxxan
+          fi
+          if ! flyctl volumes list --app "$FLY_APP" --json | grep -Eq '"name"[[:space:]]*:[[:space:]]*"reno_data"'; then
+            flyctl volumes create reno_data --region sin --size 1 --app "$FLY_APP" --yes
+          fi
+
+      - name: Set Reno secrets
+        run: |
+          flyctl secrets set DISCORD_TOKEN="$DISCORD_TOKEN" OWNER_IDS="$OWNER_IDS" CLIENT_ID="$CLIENT_ID" --app "$FLY_APP"
+
+      - name: Deploy
+        run: flyctl deploy --app "$FLY_APP" --remote-only --ha=false
