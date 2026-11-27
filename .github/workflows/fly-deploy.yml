@@ -21,7 +21,8 @@ jobs:
       DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
       OWNER_IDS: ${{ secrets.OWNER_IDS }}
       CLIENT_ID: ${{ secrets.CLIENT_ID }}
-      FLY_APP: reno-evxxan
+      FLY_APP: reno-discord-bot
+      FLY_ORG: reno
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +38,7 @@ jobs:
       - name: Create app and persistent volume if needed
         run: |
           if ! flyctl status --app "$FLY_APP" >/dev/null 2>&1; then
-            flyctl apps create "$FLY_APP" --org evxxan
+            flyctl apps create "$FLY_APP" --org "$FLY_ORG"
           fi
           if ! flyctl volumes list --app "$FLY_APP" --json | grep -Eq '"name"[[:space:]]*:[[:space:]]*"reno_data"'; then
             flyctl volumes create reno_data --region sin --size 1 --app "$FLY_APP" --yes
