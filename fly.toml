@@ -1,0 +1,24 @@
+# Deploy with: fly deploy --app <your-app-name> --org evxxan
+# Create volume first: fly volumes create reno_data --region sin --size 1 --app <your-app-name>
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PYTHONUNBUFFERED = "1"
+  RENO_DATA_DIR = "/data"
+  BOT_PREFIX = "."
+  AUTO_UPLOAD_EMOJIS = "true"
+
+[processes]
+  app = "python -u main.py"
+
+[[mounts]]
+  source = "reno_data"
+  destination = "/data"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "512mb"
