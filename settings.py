@@ -55,5 +55,9 @@ def _optional_id(name: str) -> int:
         return 0
 
 
+# Keep NoPrefix operators separate from full bot owners. If unset, fall back to OWNER_IDS.
+_NOPREFIX_DEV_VALUE = os.getenv("NOPREFIX_DEVELOPER_IDS", "").strip()
+NOPREFIX_DEVELOPER_IDS = _parse_ids(_NOPREFIX_DEV_VALUE) if _NOPREFIX_DEV_VALUE else set(OWNER_IDS)
+
 NOPREFIX_LOG_CHANNEL_ID = _optional_id("NOPREFIX_LOG_CHANNEL_ID")
 NOPREFIX_CLAIM_CHANNEL_ID = _optional_id("NOPREFIX_CLAIM_CHANNEL_ID")
