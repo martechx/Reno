@@ -26,6 +26,7 @@ Reno is a gateway worker and does not host a public website or HTTP server, so n
 ## Optional environment variables
 
 - `SUPPORT_SERVER`, `INVITE_URL`, `WEBSITE`, `STATUS_PAGE`: links displayed by optional help/welcome UI.
+- `NOPREFIX_DEVELOPER_IDS`: comma-separated Discord user IDs allowed to manage NoPrefix. Defaults to `OWNER_IDS` if unset; this does not grant other bot-owner permissions.
 - `NOPREFIX_LOG_CHANNEL_ID`, `NOPREFIX_CLAIM_CHANNEL_ID`: channel IDs used by the optional NoPrefix trial system; `0` disables each.
 - `AUTO_UPLOAD_EMOJIS=false`: disables application-emoji upload (the bot will use portable Unicode icons instead). With the default `true`, `CLIENT_ID` is required for the best icon compatibility. The uploaded emoji cache is stored under `/data` and survives redeploys when the persistent volume is configured.
 - `WEBHOOK_COMMANDS`, `WEBHOOK_GUILD_JOIN`, `WEBHOOK_GUILD_LEAVE`, `WEBHOOK_ERRORS`, `WEBHOOK_READY`: optional Discord webhook URLs for logging. Only use newly created webhooks that you control.
