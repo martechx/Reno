@@ -21,7 +21,7 @@ jobs:
       DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
       OWNER_IDS: ${{ secrets.OWNER_IDS }}
       CLIENT_ID: ${{ secrets.CLIENT_ID }}
-      FLY_APP: reno-discord-bot
+      FLY_APP: reno-ptrlaw
       FLY_ORG: reno
     steps:
       - uses: actions/checkout@v4
