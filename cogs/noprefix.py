@@ -14,7 +14,7 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 
-from settings import DB_DIR as RUNTIME_DB_DIR, DEFAULT_PREFIX, OWNER_IDS
+from settings import DB_DIR as RUNTIME_DB_DIR, DEFAULT_PREFIX, NOPREFIX_DEVELOPER_IDS
 
 # ── Emojis (Name + ID — change IDs here ONLY) ────────────────────────────────
 
@@ -53,7 +53,7 @@ def ES(key: str) -> str:
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-DEVELOPER_IDS = set(OWNER_IDS)
+DEVELOPER_IDS = set(NOPREFIX_DEVELOPER_IDS)
 
 from settings import NOPREFIX_LOG_CHANNEL_ID, NOPREFIX_CLAIM_CHANNEL_ID
 LOG_CHANNEL_ID   = NOPREFIX_LOG_CHANNEL_ID
