@@ -221,7 +221,7 @@ async def run():
     print(f"  Reused   : {reused}")
     print(f"  Skipped  : {skipped}")
     print(f"  Failed   : {failed}")
-    print(f"  Saved    → {UPLOADED.relative_to(BASE_DIR)}")
+    print(f"  Saved    → {UPLOADED}")
 
     if failed:
         print("\n  ⚠  Some emojis failed. Bot will use Unicode fallback icons.")
