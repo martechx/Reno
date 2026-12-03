@@ -1,6 +1,6 @@
 # Reno — Discord Multipurpose Bot
 
-Reno is a Python Discord gateway bot with moderation, purge, tickets, antinuke, automod, logging, autorole, autoresponder, reaction roles, giveaways, embeds, and utility commands. The default command prefix is `.`.
+Reno is a Python Discord gateway bot with moderation, purge, tickets, antinuke, automod, logging, autorole, autoresponder, reaction roles, giveaways, embeds, and utility commands. The default command prefix is `.`. Members can also run registered commands without a prefix in every server; normal command permissions still apply. There is no Premium tier or paid feature lock.
 
 ## Deploy on JustRunMyApp
 
@@ -19,15 +19,13 @@ Use Python 3.10 or newer.
 4. Attach a persistent volume mounted at `/data`. Reno stores SQLite databases and configuration JSON files there. Without persistent storage, this data may be lost when the app is recreated or redeployed.
 5. In the Discord Developer Portal, enable **Message Content Intent**, **Server Members Intent**, and **Presence Intent** for this bot. These match the intents Reno requests.
 6. Invite the bot to your server and grant the permissions required for the features you plan to use. Keep its role below roles it should not manage.
-7. Start the application and check the deployment logs. Test `.help`, `.ping`, and the moderation/ticket features in a private test server first. Antinuke quick setup enables the project’s recommended filters; review them with `.antinuke filters` before relying on them in a live server.
+7. Start the application and check the deployment logs. Test `.help`, `.ping`, and the moderation/ticket features in a private test server first. Antinuke quick setup uses conservative defaults; review the active filters with `.antinuke filters` before relying on them in a live server.
 
 Reno is a gateway worker and does not host a public website or HTTP server, so no inbound public port is required.
 
 ## Optional environment variables
 
 - `SUPPORT_SERVER`, `INVITE_URL`, `WEBSITE`, `STATUS_PAGE`: links displayed by optional help/welcome UI.
-- `NOPREFIX_DEVELOPER_IDS`: comma-separated Discord user IDs allowed to manage NoPrefix. Defaults to `OWNER_IDS` if unset; this does not grant other bot-owner permissions.
-- `NOPREFIX_LOG_CHANNEL_ID`, `NOPREFIX_CLAIM_CHANNEL_ID`: channel IDs used by the optional NoPrefix trial system; `0` disables each.
 - `AUTO_UPLOAD_EMOJIS=false`: disables application-emoji upload (the bot will use portable Unicode icons instead). With the default `true`, `CLIENT_ID` is required for the best icon compatibility. The uploaded emoji cache is stored under `/data` and survives redeploys when the persistent volume is configured.
 - `WEBHOOK_COMMANDS`, `WEBHOOK_GUILD_JOIN`, `WEBHOOK_GUILD_LEAVE`, `WEBHOOK_ERRORS`, `WEBHOOK_READY`: optional Discord webhook URLs for logging. Only use newly created webhooks that you control.
 
