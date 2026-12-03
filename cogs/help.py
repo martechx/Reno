@@ -166,13 +166,13 @@ CATEGORY_COMMANDS = {
     },
     "General": {
         "emoji": EMOJI_GENERAL,
-        "description": "General information about the bot, its stats, and user profiles.",
+        "description": "General information, server customization, bot stats, and user profiles.",
         "sections": [
             {
                 "header": "General",
                 "commands": [
                     "ping", "pong", "stats",
-                    "uptime", "system", "profile",
+                    "uptime", "system", "profile", "custombot",
                 ],
             },
         ],
