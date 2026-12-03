@@ -148,10 +148,10 @@ async def fetch_audit_actor(
 
 _ACTION_WINDOWS = defaultdict(list)
 _ACTION_THRESHOLDS = {
-    "ban": 3, "kick": 3, "prune": 2, "memup": 3,
-    "rlcr": 3, "rldl": 2, "rlup": 3, "chcr": 3, "chdl": 2, "chup": 3,
-    "webhookcr": 2, "webhookdl": 2, "webhookup": 3, "botadd": 1,
-    "serverup": 2, "meneve": 1,
+    "ban": 5, "kick": 5, "prune": 2, "memup": 4,
+    "rlcr": 4, "rldl": 3, "rlup": 4, "chcr": 4, "chdl": 3, "chup": 4,
+    "webhookcr": 3, "webhookdl": 3, "webhookup": 4, "botadd": 1,
+    "serverup": 3, "meneve": 1,
 }
 
 
@@ -369,7 +369,7 @@ class AntiNukeModules(commands.Cog):
 
         user_id = message.author.id
         now = time.time()
-        timeline = self._mention_tracker[user_id]
+        timeline = self._mention_tracker[(message.guild.id, user_id)]
         timeline.append(now)
         self._mention_tracker[user_id] = [t for t in timeline if now - t <= 10]
 
