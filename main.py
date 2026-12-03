@@ -132,7 +132,12 @@ class RenoBot(commands.Bot):
                 print(f"❌ Failed  : {cog} — {type(err).__name__}: {err}")
         if failures:
             failed = ", ".join(name for name, _ in failures)
-            raise RuntimeError(f"Reno startup aborted: {len(failures)} cog(s) failed to load: {failed}")
+            print(
+                f"⚠️  Reno started with {len(failures)} unavailable cog(s): {failed}. "
+                "See the log above; other loaded features remain available."
+            )
+        else:
+            print("✅  All Reno cogs loaded successfully.")
 
     async def on_ready(self):
         print(f"\n{'=' * 45}")
