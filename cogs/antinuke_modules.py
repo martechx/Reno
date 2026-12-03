@@ -369,14 +369,15 @@ class AntiNukeModules(commands.Cog):
 
         user_id = message.author.id
         now = time.time()
-        timeline = self._mention_tracker[(message.guild.id, user_id)]
+        tracker_key = (message.guild.id, user_id)
+        timeline = self._mention_tracker[tracker_key]
+        timeline[:] = [t for t in timeline if now - t <= 10]
         timeline.append(now)
-        self._mention_tracker[user_id] = [t for t in timeline if now - t <= 10]
 
-        if len(self._mention_tracker[user_id]) < 3:
+        if len(timeline) < 3:
             return
 
-        self._mention_tracker[user_id].clear()
+        timeline.clear()
         await handle_violation(
             self.bot, message.guild, message.author, "meneve",
             "Mass @everyone / @here mention spam"
