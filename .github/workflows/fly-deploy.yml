@@ -2,12 +2,6 @@ name: Deploy Reno to Fly.io
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "**"
-      - ".github/workflows/fly-deploy.yml"
 
 concurrency:
   group: reno-fly-deploy
