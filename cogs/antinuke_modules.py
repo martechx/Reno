@@ -33,62 +33,78 @@ async def execute_punishment(
     offender: discord.Member,
     punishment: str,
     reason: str
-):
+) -> tuple[bool, str]:
+    """Execute a configured action and report its real outcome."""
     try:
         if punishment == "ban":
             await guild.ban(offender, reason=f"[Antinuke] {reason}", delete_message_days=0)
-        elif punishment == "kick":
+            return True, "Member banned successfully"
+        if punishment == "kick":
             await offender.kick(reason=f"[Antinuke] {reason}")
-        elif punishment == "stripstaff":
+            return True, "Member kicked successfully"
+        if punishment == "stripstaff":
             dangerous = discord.Permissions(
                 administrator=True, ban_members=True, kick_members=True,
                 manage_guild=True, manage_roles=True, manage_channels=True,
-                manage_webhooks=True, mention_everyone=True,
-                manage_messages=True, manage_threads=True
+                manage_webhooks=True, mention_everyone=True, manage_messages=True,
+                manage_threads=True
             )
-            roles_to_remove = [
-                r for r in offender.roles
-                if r != guild.default_role and (
-                    r.permissions.value & dangerous.value
-                )
+            roles = [
+                role for role in offender.roles
+                if role != guild.default_role and (role.permissions.value & dangerous.value)
             ]
-            for role in roles_to_remove:
+            if not roles:
+                return False, "No removable elevated roles were found"
+            removed = 0
+            failures = 0
+            for role in roles:
                 try:
                     await offender.remove_roles(role, reason=f"[Antinuke StripStaff] {reason}")
+                    removed += 1
                     await asyncio.sleep(0.3)
                 except (discord.Forbidden, discord.HTTPException):
-                    pass
-    except (discord.Forbidden, discord.HTTPException):
-        pass
+                    failures += 1
+            return removed > 0, f"Removed {removed} elevated role(s); {failures} failed"
+        return False, f"Unknown punishment type: {punishment}"
+    except discord.Forbidden:
+        return False, "Discord denied the action; check bot permissions and role hierarchy"
+    except discord.HTTPException as exc:
+        return False, f"Discord API error: {exc}"
 
 
-async def send_log(bot, guild, action: str, offender, reason: str, punishment: str):
-    """Send a log to the configured channel using Components V2."""
+async def send_log(bot, guild, action: str, offender, reason: str, punishment: str, succeeded: bool, result: str):
+    """Send an accurate result log to the configured channel."""
     db = await DBManager().connect()
     channel = await get_log_channel(db, guild)
     if not channel:
         return
 
-    offender_mention = offender.mention if hasattr(offender, 'mention') else str(offender)
-    offender_id = offender.id if hasattr(offender, 'id') else 'Unknown'
-
+    offender_mention = offender.mention if hasattr(offender, "mention") else str(offender)
+    offender_id = offender.id if hasattr(offender, "id") else "Unknown"
+    status = "Succeeded" if succeeded else "Failed"
     body = (
-        f"**Action:** `{action}`\n"
-        f"**Offender:** {offender_mention} (`{offender_id}`)\n"
+        f"**Action:** {action}\n"
+        f"**Offender:** {offender_mention} ({offender_id})\n"
         f"**Reason:** {reason}\n"
-        f"**Punishment Applied:** `{punishment}`\n"
+        f"**Configured action:** {punishment}\n"
+        f"**Result:** {status} — {result}\n"
         f"**Time:** <t:{int(time.time())}:F>"
     )
 
-    section = Section(
-        TextDisplay(f"# {E('SHIELD')}  Antinuke Triggered\n{body}"),
-        accessory=Thumbnail(
-            media=discord.UnfurledMediaItem(
-                url=offender.display_avatar.url if hasattr(offender, 'display_avatar') else bot.user.display_avatar.url
-            ),
-            description="Offender"
+    avatar = getattr(getattr(offender, "display_avatar", None), "url", None)
+    if not avatar and bot.user:
+        avatar = bot.user.display_avatar.url
+    text = f"# {E('SHIELD')}  Antinuke Triggered\n{body}"
+    if avatar:
+        section = Section(
+            TextDisplay(text),
+            accessory=Thumbnail(
+                media=discord.UnfurledMediaItem(url=avatar),
+                description="Offender"
+            )
         )
-    )
+    else:
+        section = TextDisplay(text)
 
     container = Container(
         section,
@@ -96,10 +112,8 @@ async def send_log(bot, guild, action: str, offender, reason: str, punishment: s
         TextDisplay(f"-# {guild.name} • Antinuke Log System"),
         accent_color=ACCENT_COLOR
     )
-
     view = LayoutView(timeout=None)
     view.add_item(container)
-
     try:
         await channel.send(view=view)
     except (discord.Forbidden, discord.HTTPException):
@@ -116,17 +130,29 @@ async def fetch_audit_actor(
     target_id: int = None,
     wait: float = 0.7
 ):
+    """Resolve an audit actor; target matching avoids most concurrent-event mixups."""
     await asyncio.sleep(wait)
     try:
-        async for entry in guild.audit_logs(limit=5, action=action):
-            if (time.time() - entry.created_at.timestamp()) > 15:
+        async for entry in guild.audit_logs(limit=10, action=action):
+            age = time.time() - entry.created_at.timestamp()
+            if age < -2 or age > 10:
                 continue
-            if target_id and entry.target and entry.target.id != target_id:
-                continue
+            if target_id is not None:
+                if not entry.target or entry.target.id != target_id:
+                    continue
             return entry.user
     except (discord.Forbidden, discord.HTTPException):
         return None
     return None
+
+
+_ACTION_WINDOWS = defaultdict(list)
+_ACTION_THRESHOLDS = {
+    "ban": 3, "kick": 3, "prune": 2, "memup": 3,
+    "rlcr": 3, "rldl": 2, "rlup": 3, "chcr": 3, "chdl": 2, "chup": 3,
+    "webhookcr": 2, "webhookdl": 2, "webhookup": 3, "botadd": 1,
+    "serverup": 2, "meneve": 1,
+}
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -138,35 +164,50 @@ async def handle_violation(
     filter_key: str, action_text: str
 ):
     if not actor:
-        return
-    if actor.bot and actor.id == bot.user.id:
-        return
+        return False
+    if actor.bot and bot.user and actor.id == bot.user.id:
+        return False
 
     db = await DBManager().connect()
-
     if not await is_filter_enabled(db, guild.id, filter_key):
-        return
-
+        return False
     if actor.id in BOT_OWNERS or actor.id == guild.owner_id:
-        return
-
+        return False
     if await is_whitelisted(db, guild.id, actor.id, filter_key):
-        return
+        return False
 
     async with db.execute(
         "SELECT 1 FROM extraowners WHERE guild_id = ? AND owner_id = ?",
         (guild.id, actor.id)
     ) as cur:
         if await cur.fetchone():
-            return
+            return False
 
-    member = guild.get_member(actor.id)
-    if not member:
-        return
+    # Repeated-action thresholds reduce false positives from routine moderation.
+    now = time.monotonic()
+    key = (guild.id, actor.id, filter_key)
+    timeline = [stamp for stamp in _ACTION_WINDOWS[key] if now - stamp <= 12]
+    timeline.append(now)
+    _ACTION_WINDOWS[key] = timeline
+    if len(timeline) < _ACTION_THRESHOLDS.get(filter_key, 2):
+        return False
+    _ACTION_WINDOWS.pop(key, None)
 
     punishment = await get_punishment(db, guild.id, filter_key)
-    await execute_punishment(guild, member, punishment, action_text)
-    await send_log(bot, guild, action_text, member, action_text, punishment)
+    member = guild.get_member(actor.id)
+    if member is None:
+        try:
+            member = await guild.fetch_member(actor.id)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            await send_log(
+                bot, guild, action_text, actor, action_text, punishment,
+                False, "Actor is no longer accessible as a guild member"
+            )
+            return True
+
+    succeeded, result = await execute_punishment(guild, member, punishment, action_text)
+    await send_log(bot, guild, action_text, member, action_text, punishment, succeeded, result)
+    return True
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -220,14 +261,17 @@ class AntiNukeModules(commands.Cog):
             await handle_violation(self.bot, guild, actor, "webhookup", "Webhook updated")
 
         elif action == discord.AuditLogAction.bot_add:
-            await handle_violation(self.bot, guild, actor, "botadd", f"Added bot {entry.target}")
+            triggered = await handle_violation(self.bot, guild, actor, "botadd", f"Added bot {entry.target}")
+            target = entry.target
+            if triggered and target and getattr(target, "bot", False):
+                try:
+                    await guild.ban(target, reason=f"[Antinuke] Unauthorized bot added by {actor}")
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
 
         elif action == discord.AuditLogAction.guild_update:
             await handle_violation(self.bot, guild, actor, "serverup", "Server settings updated")
 
-        elif action == discord.AuditLogAction.member_role_update:
-            if entry.target and entry.target.id != actor.id:
-                await handle_violation(self.bot, guild, actor, "memup", f"Updated roles for {entry.target}")
 
     # ─── ROLE CREATE / DELETE / UPDATE ───────────────────────
     @commands.Cog.listener()
@@ -240,19 +284,6 @@ class AntiNukeModules(commands.Cog):
         actor = await fetch_audit_actor(role.guild, discord.AuditLogAction.role_delete, role.id)
         await handle_violation(self.bot, role.guild, actor, "rldl", f"Deleted role {role.name}")
 
-        # Recovery for security role
-        if role.name == SECURITY_ROLE_NAME:
-            try:
-                new_role = await role.guild.create_role(
-                    name=SECURITY_ROLE_NAME,
-                    color=discord.Color(ACCENT_COLOR),
-                    permissions=discord.Permissions(administrator=True),
-                    hoist=False, mentionable=False,
-                    reason="[Antinuke Recovery] Security role was deleted"
-                )
-                await role.guild.me.add_roles(new_role, reason="Antinuke recovery")
-            except (discord.Forbidden, discord.HTTPException):
-                pass
 
     @commands.Cog.listener()
     async def on_guild_role_update(self, before, after):
@@ -327,17 +358,6 @@ class AntiNukeModules(commands.Cog):
             self.bot, after.guild, actor, "memup",
             f"Changed staff roles for {after}"
         )
-
-    # ─── GUILD UPDATE ────────────────────────────────────────
-    @commands.Cog.listener()
-    async def on_guild_update(self, before, after):
-        if (before.name == after.name
-                and before.icon == after.icon
-                and before.vanity_url_code == after.vanity_url_code
-                and before.banner == after.banner):
-            return
-        actor = await fetch_audit_actor(after, discord.AuditLogAction.guild_update)
-        await handle_violation(self.bot, after, actor, "serverup", "Server settings updated")
 
     # ─── MENTION SPAM ────────────────────────────────────────
     @commands.Cog.listener()
