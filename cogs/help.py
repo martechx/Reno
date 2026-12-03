@@ -45,8 +45,6 @@ EMOJI_GREET          = _EMGR["GREET"]
 EMOJI_LOGGING        = _EMGR["PROFILE"]
 EMOJI_MODERATION     = _EMGR["MODERATION"]
 EMOJI_MUSIC          = _EMGR["MUSIC"]
-EMOJI_NOPREFIX       = _EMGR["VIP"]
-EMOJI_PREMIUM        = _EMGR["ZCROWN"]
 EMOJI_REACTIONROLES  = _EMGR["REACTIONROLE"]
 EMOJI_TICKET         = _EMGR["TICKET"]
 EMOJI_TRACKER        = _EMGR["ROLEPLAY"]
@@ -168,13 +166,13 @@ CATEGORY_COMMANDS = {
     },
     "General": {
         "emoji": EMOJI_GENERAL,
-        "description": "General information about the bot, its stats, and user profiles.",
+        "description": "General information, server customization, bot stats, and user profiles.",
         "sections": [
             {
                 "header": "General",
                 "commands": [
                     "ping", "pong", "stats",
-                    "uptime", "system", "profile",
+                    "uptime", "system", "profile", "custombot",
                 ],
             },
         ],
@@ -316,31 +314,6 @@ CATEGORY_COMMANDS = {
                 "header": "Settings",
                 "commands": [
                     "volume", "247", "autoplay",
-                ],
-            },
-        ],
-    },
-    "NoPrefix": {
-        "emoji": EMOJI_NOPREFIX,
-        "description": "Manage NoPrefix access — users that don't need a prefix.",
-        "sections": [
-            {
-                "header": "NoPrefix",
-                "commands": [
-                    "np", "np add", "np remove",
-                    "np list", "np check",
-                ],
-            },
-        ],
-    },
-    "Premium": {
-        "emoji": EMOJI_PREMIUM,
-        "description": "Exclusive premium features for boosters and supporters.",
-        "sections": [
-            {
-                "header": "Premium",
-                "commands": [
-                    "premium", "premstatus", "activate", "custombot", "tag",
                 ],
             },
         ],

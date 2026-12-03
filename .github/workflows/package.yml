@@ -1,0 +1,62 @@
+name: Build Reno deployment ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, full-unlock-phase1]
+    paths:
+      - "main.py"
+      - "settings.py"
+      - "requirements.txt"
+      - "emojis.json"
+      - "cogs/**"
+      - "reno/**"
+      - "scripts/**"
+      - "utils/**"
+      - "Dockerfile"
+      - "fly.toml"
+      - ".github/workflows/package.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build source archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          include_files = [
+              ".env.example", "README.md", "Dockerfile", "fly.toml",
+              "main.py", "settings.py", "requirements.txt", "emojis.json",
+          ]
+          include_dirs = ["cogs", "reno", "scripts", "utils"]
+          paths = [Path(p) for p in include_files if Path(p).is_file()]
+          for folder in include_dirs:
+              root = Path(folder)
+              if root.exists():
+                  paths.extend(p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc")
+
+          with ZipFile("Reno_Discord_Bot.zip", "w", ZIP_DEFLATED) as archive:
+              for path in sorted(set(paths)):
+                  archive.write(path, path.as_posix())
+          PY
+      - name: Commit updated archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Reno_Discord_Bot.zip
+          if ! git diff --cached --quiet; then
+            git commit -m "Build updated Reno deployment ZIP"
+            git push
+          else
+            echo "Deployment ZIP is already current"
+          fi

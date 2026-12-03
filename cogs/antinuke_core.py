@@ -1001,7 +1001,7 @@ class AntiNukeCore(commands.Cog):
             (guild.id, True)
         )
         await self.db.commit()
-        await step("Recommended protection filters enabled (prune and bot-add remain off by default).")
+        await step("Conservative protection filters enabled with repeated-action thresholds (prune and bot-add remain off by default).")
         await step("Configuration saved — review the active filters with `.antinuke filters`.")
 
         await asyncio.sleep(1)

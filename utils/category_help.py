@@ -206,21 +206,6 @@ CATEGORIES = {
         ],
     },
 
-    # ─────────────────────────────────────────
-    # NoPrefix
-    # ─────────────────────────────────────────
-    "noprefix": {
-        "title"   : "noprefix",
-        "aliases" : ["np"],
-        "commands": [
-            ("np",             "Show NoPrefix help menu."),
-            ("np add",         "Add NoPrefix to a user (with plan select)."),
-            ("np remove",      "Remove NoPrefix from a user."),
-            ("np list",        "Show all active NoPrefix users."),
-            ("np check",       "Check a user's NoPrefix status."),
-        ],
-    },
-
     "greet": {
         "title"   : "greet",
         "aliases" : ["welcome", "welcomer"],

@@ -1358,7 +1358,7 @@ class AutoMod(commands.Cog):
         if not await _should_check(msg, "Anti Spam"):
             return
         now = msg.created_at.timestamp()
-        cache = self._spam_cache[msg.author.id]
+        cache = self._spam_cache[(msg.guild.id, msg.author.id)]
         cache[:] = [t for t in cache if now - t < 10]
         cache.append(now)
         if len(cache) > 5:
@@ -1401,10 +1401,12 @@ class AutoMod(commands.Cog):
             guild_invites = await msg.guild.invites()
             if any(inv.code == code for inv in guild_invites):
                 return
-        except discord.Forbidden:
-            pass
+        except (discord.Forbidden, discord.HTTPException):
+            # Fail closed: without permission to inspect existing invites, do
+            # not punish users for an invite that may belong to this server.
+            return
         except Exception:
-            pass
+            return
         row = await get_filter_row(msg.guild.id, "Anti Invites")
         pun = row[1] if row else "Auto Mute"
         await _punish(msg.author, msg.channel, msg, pun, "Server invite", self.bot, msg.guild, "Anti Invites")
