@@ -1,4 +1,4 @@
-"""Per-server bot nickname customization without a Premium gate."""
+"""Per-server bot nickname customization."""
 
 import discord
 from discord.ext import commands
