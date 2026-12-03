@@ -19,7 +19,7 @@ Use Python 3.10 or newer.
 4. Attach a persistent volume mounted at `/data`. Reno stores SQLite databases and configuration JSON files there. Without persistent storage, this data may be lost when the app is recreated or redeployed.
 5. In the Discord Developer Portal, enable **Message Content Intent**, **Server Members Intent**, and **Presence Intent** for this bot. These match the intents Reno requests.
 6. Invite the bot to your server and grant the permissions required for the features you plan to use. Keep its role below roles it should not manage.
-7. Start the application and check the deployment logs. Test `.help`, `.ping`, and the moderation/ticket features in a private test server first. Antinuke quick setup uses conservative defaults; review the active filters with `.antinuke filters` before relying on them in a live server.
+7. Start the application and check the deployment logs. Test `.help`, `.ping`, and the moderation/ticket features in a private test server first. Antinuke quick setup uses conservative repeated-action thresholds; whitelist trusted moderators before enabling it in a live server, then review active filters with `.antinuke filters`.
 
 Reno is a gateway worker and does not host a public website or HTTP server, so no inbound public port is required.
 
