@@ -104,7 +104,6 @@ class RenoBot(commands.Bot):
             "cogs.ticket",
             "cogs.userinfo",
             "cogs.embeds",
-            "cogs.noprefix",
             "cogs.guild_join",
             "cogs.mention_reply",
             "cogs.giveaway",
@@ -119,7 +118,7 @@ class RenoBot(commands.Bot):
             "cogs.antinuke_modules",
             "cogs.automod",
             "cogs.help",
-            "cogs.premium",
+            "cogs.custombot",
             "cogs.webhook_logger",
         ]
 
@@ -221,6 +220,15 @@ class RenoBot(commands.Bot):
                 pass
 
         ctx = await self.get_context(message)
+
+        # NoPrefix is free for every member in every guild. Only dispatch a
+        # registered command/alias; ordinary chat remains untouched.
+        if message.guild and ctx.command is None:
+            raw = message.content.strip()
+            first = raw.split(maxsplit=1)[0].lower() if raw else ""
+            if first and self.get_command(first) is not None:
+                message.content = f"{_get_prefix(self, message)}{raw}"
+                ctx = await self.get_context(message)
 
         # ── Category shortcut ──
         if ctx.prefix and not ctx.command:
