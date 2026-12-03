@@ -33,6 +33,7 @@ Reno is a gateway worker and does not host a public website or HTTP server, so n
 
 - Never upload `.env` or share `DISCORD_TOKEN` in chat, screenshots, logs, or source control. If a token or webhook URL has been exposed, regenerate it in Discord before use.
 - Set your own `OWNER_IDS`. If it is empty, owner-only commands will not be assigned to your account.
-- The default prefix is `.`, and the prefix can be changed per server using the prefix-management command.
+- The default prefix is `.`, and the prefix can be changed per server using the prefix-management command. Prefixless command execution is available to everyone; server command permissions are still enforced.
+- Server administrators can use `custombot name <nickname>` and `custombot reset` to set Reno’s server nickname. Discord does not expose per-server bot avatar/banner customization through this bot-member endpoint.
 - This package is prepared for deployment, but it still needs to be tested with your Discord application, server permissions, and host runtime.
 - `devjsk` developer shell/eval commands were removed from this build for security. Existing upstream license/author attribution, where present, should be retained.
