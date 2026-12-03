@@ -44,20 +44,3 @@ DB_DIR = DATA_DIR / "db"
 # Create writable runtime directories once, before cogs open their databases.
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_DIR.mkdir(parents=True, exist_ok=True)
-
-# Optional channel IDs used by the no-prefix trial/claim system.
-def _optional_id(name: str) -> int:
-    value = os.getenv(name, "").strip()
-    try:
-        return int(value) if value else 0
-    except ValueError:
-        print(f"[Reno config] Invalid {name}; using 0 (disabled).")
-        return 0
-
-
-# Keep NoPrefix operators separate from full bot owners. If unset, fall back to OWNER_IDS.
-_NOPREFIX_DEV_VALUE = os.getenv("NOPREFIX_DEVELOPER_IDS", "").strip()
-NOPREFIX_DEVELOPER_IDS = _parse_ids(_NOPREFIX_DEV_VALUE) if _NOPREFIX_DEV_VALUE else set(OWNER_IDS)
-
-NOPREFIX_LOG_CHANNEL_ID = _optional_id("NOPREFIX_LOG_CHANNEL_ID")
-NOPREFIX_CLAIM_CHANNEL_ID = _optional_id("NOPREFIX_CLAIM_CHANNEL_ID")
