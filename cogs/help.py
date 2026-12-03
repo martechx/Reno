@@ -318,8 +318,6 @@ CATEGORY_COMMANDS = {
             },
         ],
     },
-        ],
-    },
     "ReactionRoles": {
         "emoji": EMOJI_REACTIONROLES,
         "description": "Bind emojis to roles for self-assignment & full role management in bulk.",
